@@ -2,9 +2,6 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<!-- This site is hosted on Netlify. Anyone can build and deploy a site
-     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=00c173f4-809a-447a-9c02-96fcdba9231e
-     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -377,6 +374,8 @@
 
 <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
+  import { App } from 'https://cdn.jsdelivr.net/npm/@capacitor/app@8/+esm'
+
   const supabase = createClient('https://srvurguqaqdigkxfrbcr.supabase.co', 'sb_publishable_fBsdBCifI51gBp-jDyjeOA_fASlvCWo');
 
   let currentUser = null, myProfile = null, currentRoomId = null, currentRoomPartnerId = null;
@@ -390,6 +389,11 @@
   let currentGroupId = null;
   let actionTarget = null;
   let forwardMsg = null;
+
+  // Robust native detection for Capacitor (http://localhost, https://localhost, capacitor://localhost)
+  const isNative = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+    || window.location.protocol === 'capacitor:'
+    || (window.location.hostname === 'localhost' && (window.location.protocol === 'http:' || window.location.protocol === 'https:'));
 
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -419,16 +423,55 @@
   document.getElementById('flipToSignup').onclick = () => { document.getElementById('flipContainer').classList.add('flipped'); document.getElementById('flipToSignup').classList.add('hidden'); document.getElementById('flipToLogin').classList.remove('hidden'); };
   document.getElementById('flipToLogin').onclick = () => { document.getElementById('flipContainer').classList.remove('flipped'); document.getElementById('flipToLogin').classList.add('hidden'); document.getElementById('flipToSignup').classList.remove('hidden'); };
 
-  // GOOGLE LOGIN
+  // GOOGLE LOGIN — stays inside the APK using deep link when native, web origin on web
   document.getElementById('googleLoginBtn').onclick = async () => {
-    const isCapacitor = window.location.protocol === 'https:' && window.location.hostname === 'localhost';
-    const redirectTo = isCapacitor ? 'https://localhost' : window.location.origin;
+    const redirectTo = isNative ? 'com.chatx.chat://login' : window.location.origin;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo }
     });
     if (error) alert('Google login failed: ' + error.message);
   };
+
+  // HANDLE NATIVE OAUTH CALLBACK INSIDE THE APK
+  if (isNative) {
+    App.addListener('appUrlOpen', async (event) => {
+      const url = event.url || '';
+      if (!url) return;
+      if (url.includes('com.chatx.chat://login')) {
+        try {
+          const { error } = await supabase.auth.getSessionFromUrl({ url });
+          if (error) {
+            showMsg('authMsg', 'Google login failed: ' + error.message);
+            return;
+          }
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user) {
+            currentUser = session.user;
+            const { data: profile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+            if (profile && profile.username) {
+              myProfile = profile;
+              isAdmin = profile.is_admin || false;
+              isOwner = profile.is_owner || false;
+              await updatePresence(true);
+              updateAdminIcon();
+              showScreen('mainApp');
+              loadTab('friends');
+              updateUnreadBadges();
+            } else {
+              showScreen('setupScreen');
+              if (currentUser.user_metadata?.full_name) {
+                document.getElementById('setupUsername').value = currentUser.user_metadata.full_name.replace(/\s+/g, '');
+              }
+            }
+          }
+        } catch (e) {
+          console.error(e);
+          showMsg('authMsg', 'Google login failed');
+        }
+      }
+    });
+  }
 
   supabase.auth.onAuthStateChange(async (event, session) => {
     if (event === 'SIGNED_OUT' || !session) {
@@ -669,7 +712,6 @@
     list.innerHTML = '<div style="font-size:12px;color:#aaa;text-align:center;">Loading friends...</div>';
     document.getElementById('createGroupModal').classList.add('active');
 
-    // Always fetch fresh friends list so it works even if opened straight from Groups tab
     const { data: fs } = await supabase.from('friendships').select('*').or(`user_a.eq.${currentUser.id},user_b.eq.${currentUser.id}`);
     const ids = (fs||[]).map(f => f.user_a === currentUser.id ? f.user_b : f.user_a);
     let profs = [];
@@ -967,7 +1009,6 @@
         }
       });
       if(scroll) box.scrollTop = box.scrollHeight;
-      // typing indicator check
       const { data: typ } = await supabase.from('typing_status').select('*').eq('room_id', roomAtStart);
       const active = (typ||[]).filter(t => t.user_id !== currentUser.id && (Date.now() - new Date(t.updated_at).getTime()) < 4000);
       document.getElementById('typingIndicator').style.display = active.length ? 'block' : 'none';
