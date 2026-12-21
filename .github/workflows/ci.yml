@@ -28,6 +28,10 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Fix call-screen proguard config
+        run: |
+          sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" node_modules/call-screen/android/build.gradle
+
       - name: Build APK
         run: |
           cd android
