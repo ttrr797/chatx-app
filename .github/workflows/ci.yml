@@ -32,6 +32,9 @@ jobs:
         run: |
           sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" node_modules/call-screen/android/build.gradle
 
+      - name: Fix call-screen missing resources
+        run: bash fix-call-screen-res.sh
+
       - name: Build APK
         run: |
           cd android
