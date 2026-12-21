@@ -1,0 +1,28 @@
+{
+  "name": "coderx-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "call-screen": "^0.0.7",
+    "onesignal-cordova-plugin": "^5.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR_USERNAME/coderx-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YOUR_USERNAME/coderx-app/issues"
+  },
+  "homepage": "https://github.com/YOUR_USERNAME/coderx-app#readme"
+}

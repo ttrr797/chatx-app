@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CoderX</string>
+    <string name="title_activity_main">CoderX</string>
+    <string name="package_name">com.coderx.app</string>
+    <string name="custom_url_scheme">com.coderx.app</string>
+</resources>
