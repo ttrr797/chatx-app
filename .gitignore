@@ -1,1 +1,7 @@
-node_modules/ 
+node_modules/
+android/cmdline-tools/
+android/.gradle/
+android/build/
+android/app/build/
+.idea/
+*.iml
