@@ -102,6 +102,7 @@
   .card-action-btn.requested { background: rgba(128,128,128,0.2); color: var(--muted); border: 1px solid var(--glass-border); }
   .card-action-btn.friends { background: rgba(68,255,136,0.15); color: var(--accent); border: 1px solid var(--accent); }
   .card-menu-btn { background: transparent; border: none; color: var(--muted); font-size: 18px; padding: 4px 8px; cursor: pointer; }
+
   #chatRoomScreen { display: none; flex-direction: column; height: 100%; width: 100%; position: absolute; inset: 0; z-index: 15; background: var(--bg-img); animation: slideUp 0.3s; }
   .room-header { display: flex; align-items: center; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); background: var(--glass-bg); backdrop-filter: blur(10px); border-bottom: 1px solid var(--glass-border); flex-shrink: 0; gap: 6px; }
   .back-btn { font-size: 24px; cursor: pointer; min-width: 38px; min-height: 38px; display: flex; align-items: center; justify-content: center; }
@@ -131,6 +132,7 @@
   .attach-btn { background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text); width: 42px; height: 42px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 19px; cursor: pointer; flex-shrink: 0; }
   .input-area input[type="text"] { flex: 1; background: rgba(128,128,128,0.15); border-radius: 24px; padding: 11px 16px; color: var(--text); outline: none; border: 1px solid var(--glass-border); font-size: 16px; min-height: 42px; min-width: 0; }
   .input-area button#sendBtn { background: var(--accent); border: none; color: #000; font-weight: bold; padding: 0 16px; border-radius: 24px; cursor: pointer; min-height: 42px; min-width: 58px; }
+  
   .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(5px); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
   .modal-overlay.active { display: flex; }
   .modal-box { background: #181828; color: #fff; border: 1px solid var(--glass-border); backdrop-filter: blur(20px); border-radius: 22px; padding: 22px; width: 100%; max-width: 340px; text-align: center; animation: popIn 0.25s; }
@@ -390,7 +392,7 @@
   let actionTarget = null;
   let forwardMsg = null;
 
-  // Robust native detection for Capacitor (http://localhost, https://localhost, capacitor://localhost)
+  // Robust native detection for Capacitor
   const isNative = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
     || window.location.protocol === 'capacitor:'
     || (window.location.hostname === 'localhost' && (window.location.protocol === 'http:' || window.location.protocol === 'https:'));
@@ -423,7 +425,7 @@
   document.getElementById('flipToSignup').onclick = () => { document.getElementById('flipContainer').classList.add('flipped'); document.getElementById('flipToSignup').classList.add('hidden'); document.getElementById('flipToLogin').classList.remove('hidden'); };
   document.getElementById('flipToLogin').onclick = () => { document.getElementById('flipContainer').classList.remove('flipped'); document.getElementById('flipToLogin').classList.add('hidden'); document.getElementById('flipToSignup').classList.remove('hidden'); };
 
-  // GOOGLE LOGIN — stays inside the APK using deep link when native, web origin on web
+  // GOOGLE LOGIN
   document.getElementById('googleLoginBtn').onclick = async () => {
     const redirectTo = isNative ? 'com.chatx.chat://login' : window.location.origin;
     const { error } = await supabase.auth.signInWithOAuth({
@@ -433,14 +435,20 @@
     if (error) alert('Google login failed: ' + error.message);
   };
 
-  // HANDLE NATIVE OAUTH CALLBACK INSIDE THE APK
+  // HANDLE NATIVE OAUTH CALLBACK INSIDE THE APK (Fixed PKCE exchange)
   if (isNative) {
     App.addListener('appUrlOpen', async (event) => {
       const url = event.url || '';
       if (!url) return;
       if (url.includes('com.chatx.chat://login')) {
         try {
-          const { error } = await supabase.auth.getSessionFromUrl({ url });
+          const parsed = new URL(url);
+          const code = parsed.searchParams.get('code');
+          if (!code) {
+            showMsg('authMsg', 'No auth code received');
+            return;
+          }
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) {
             showMsg('authMsg', 'Google login failed: ' + error.message);
             return;
