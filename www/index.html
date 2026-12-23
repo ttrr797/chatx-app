@@ -174,18 +174,73 @@
   #callStatus { font-size: 12px; color: #9bb0d3; }
   #callTimer { font-size: 13px; font-weight: 700; color: #44ff88; display: none; }
 
+  /* WHATSAPP AUTO-RESIZING CALL GRID */
   .call-grid {
-    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    padding: 62px 6px 92px 6px; align-content: center; overflow-y: auto; background: #060913;
+    flex: 1;
+    display: grid;
+    gap: 4px;
+    padding: 60px 4px 92px 4px;
+    background: #060913;
+    overflow: hidden;
+    align-content: stretch;
   }
-  .call-grid.single { grid-template-columns: 1fr; padding: 66px 12px 96px 12px; }
-  .call-grid.two { grid-template-columns: repeat(2, 1fr); }
-  .call-tile { position: relative; background: #101827; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 110px; border: 1px solid rgba(255,255,255,0.12); }
-  .call-tile video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; background: #000; }
-  .call-tile .tile-avatar { width: 46px; height: 46px; border-radius: 50%; background: #1e293b; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; z-index: 1; }
-  .call-tile .tile-name { position: absolute; bottom: 5px; left: 6px; background: rgba(0,0,0,0.68); padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; z-index: 3; max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .zoom-pip { position: absolute; top: max(62px, calc(env(safe-area-inset-top) + 56px)); right: 10px; width: 90px; height: 122px; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,0.25); box-shadow: 0 10px 28px rgba(0,0,0,0.65); background: #111827; z-index: 15; display: none; align-items: center; justify-content: center; }
-  .zoom-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .call-grid.single { grid-template-columns: 1fr; grid-template-rows: 1fr; padding: 0; }
+  .call-grid.two { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+  .call-grid.four { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .call-grid.many { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .call-tile {
+    position: relative;
+    background: #0b1220;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.1);
+    min-height: 0;
+    min-width: 0;
+  }
+  .call-tile video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    inset: 0;
+    background: #000;
+  }
+  .call-tile .tile-avatar {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: #1e293b; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 800; z-index: 1;
+  }
+  .call-tile .tile-name {
+    position: absolute; bottom: 6px; left: 8px;
+    background: rgba(0,0,0,0.65); padding: 2px 8px;
+    border-radius: 6px; font-size: 11px; font-weight: 600;
+    z-index: 3; max-width: 85%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* Local self-view floating box */
+  .zoom-pip {
+    position: absolute;
+    top: max(64px, calc(env(safe-area-inset-top) + 56px));
+    right: 12px;
+    width: 104px;
+    height: 148px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.7);
+    background: #111827;
+    z-index: 25;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .zoom-pip video {
+    width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);
+  }
   .zoom-bottom-bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 14px max(20px, env(safe-area-inset-bottom)) 14px; background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.45) 70%, transparent); display: flex; justify-content: center; align-items: center; gap: 18px; z-index: 20; }
   .zoom-ctrl-btn { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); background: rgba(30, 41, 59, 0.78); backdrop-filter: blur(10px); color: #fff; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.15s, background 0.2s; }
   .zoom-ctrl-btn:active { transform: scale(0.9); }
@@ -392,7 +447,6 @@
   let actionTarget = null;
   let forwardMsg = null;
 
-  // Robust native detection for Capacitor
   const isNative = (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
     || window.location.protocol === 'capacitor:'
     || (window.location.hostname === 'localhost' && (window.location.protocol === 'http:' || window.location.protocol === 'https:'));
@@ -421,7 +475,6 @@
     document.getElementById('themeToggleBtn').textContent = saved === 'dark' ? '🌙' : '☀️';
   })();
 
-  // Auth flip
   document.getElementById('flipToSignup').onclick = () => { document.getElementById('flipContainer').classList.add('flipped'); document.getElementById('flipToSignup').classList.add('hidden'); document.getElementById('flipToLogin').classList.remove('hidden'); };
   document.getElementById('flipToLogin').onclick = () => { document.getElementById('flipContainer').classList.remove('flipped'); document.getElementById('flipToLogin').classList.add('hidden'); document.getElementById('flipToSignup').classList.remove('hidden'); };
 
@@ -435,7 +488,7 @@
     if (error) alert('Google login failed: ' + error.message);
   };
 
-  // HANDLE NATIVE OAUTH CALLBACK INSIDE THE APK (Fixed PKCE exchange)
+  // HANDLE NATIVE OAUTH CALLBACK INSIDE THE APK
   if (isNative) {
     App.addListener('appUrlOpen', async (event) => {
       const url = event.url || '';
@@ -526,7 +579,6 @@
   };
   document.getElementById('logoutBtn').onclick = async () => { await updatePresence(false); clearInterval(chatHeartbeat); await supabase.auth.signOut(); };
 
-  // Profile Setup
   document.getElementById('avatarUploadBtn').onclick = () => document.getElementById('avatarInput').click();
   document.getElementById('avatarInput').onchange = (e) => {
     const f=e.target.files[0]; if(!f) return; selectedFile=f;
@@ -547,7 +599,6 @@
     showScreen('mainApp'); loadTab('friends');
   };
 
-  // ACCOUNT MODAL
   document.getElementById('accountBtn').onclick = () => {
     if(!myProfile) return showToast('Profile not loaded');
     document.getElementById('accountUsernameInput').value = myProfile.username || '';
@@ -587,7 +638,6 @@
     btn.disabled=false; btn.textContent='Save';
   };
 
-  // Admin/Owner
   function updateAdminIcon() {
     const btn=document.getElementById('adminBtn'), exitBtn=document.getElementById('exitAdminBtn');
     if(isOwner){ btn.classList.add('owner-active'); document.getElementById('ownerManageBtn').style.display='flex'; exitBtn.style.display='inline-block'; }
@@ -620,7 +670,6 @@
     document.getElementById('ownerManageModal').classList.remove('active'); showToast('Admin code updated');
   };
 
-  // Tabs
   document.querySelectorAll('.tab').forEach(tab => {
     tab.onclick = () => {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -696,7 +745,6 @@
     });
   }
 
-  // GROUPS TAB + CREATE GROUP FIX
   async function loadGroups(container) {
     const { data: ms } = await supabase.from('group_members').select('group_id').eq('user_id', currentUser.id);
     const gids = (ms||[]).map(m => m.group_id);
@@ -773,7 +821,6 @@
     loadTab('groups');
   };
 
-  // REQUESTS TAB
   async function loadRequests(container) {
     const { data: reqs } = await supabase.from('friend_requests').select('*').eq('receiver_id', currentUser.id).eq('status','pending');
     container.innerHTML = '';
@@ -789,7 +836,6 @@
     });
   }
 
-  // DISCOVER TAB
   async function loadDiscover(container) {
     const q = document.getElementById('discoverSearchInput').value.trim().toLowerCase();
     const { data: all } = await supabase.from('profiles').select('*');
@@ -827,7 +873,6 @@
     showToast('Friend added!'); loadTab(currentTab);
   };
 
-  // Pin/Mute/Block actions
   function openUserActions(p, roomId) {
     actionTarget = { p, roomId };
     document.getElementById('actionUserName').textContent = p.username;
@@ -855,7 +900,6 @@
     document.getElementById('userActionModal').classList.remove('active'); showToast('User blocked'); loadTab(currentTab);
   };
 
-  // Chat room
   document.getElementById('roomTitleWrap').addEventListener('click', () => {
     if (currentRoomId && currentRoomId.startsWith('group_')) openGroupInfo(currentRoomId.replace('group_', ''));
   });
@@ -890,7 +934,6 @@
   };
   document.getElementById('msgInput').addEventListener('keypress', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); document.getElementById('sendBtn').click(); } });
 
-  // Reply & Forward & Search & Clear & Files
   function setReply(msg) {
     replyTarget = { id:msg.id, username:msg.username, preview: String(msg.content).slice(0,50) };
     document.getElementById('replyPreviewText').textContent = `Replying to ${msg.username}: ${replyTarget.preview}`;
@@ -964,11 +1007,22 @@
     const row = document.createElement('div'); row.className = 'msg-row ' + (mine?'mine':'theirs');
     const div = document.createElement('div'); div.className = 'msg-bubble ' + (mine?'mine':'theirs');
 
+    const isGroupRoom = currentRoomId && currentRoomId.startsWith('group_');
+    if (isGroupRoom && !mine) {
+      const senderLabel = document.createElement('div');
+      senderLabel.style.fontSize = '11px';
+      senderLabel.style.fontWeight = '700';
+      senderLabel.style.color = '#44ff88';
+      senderLabel.style.marginBottom = '2px';
+      senderLabel.textContent = msg.username;
+      div.prepend(senderLabel);
+    }
+
     let att = null;
     if (typeof msg.content === 'string' && msg.content.startsWith('{')) {
       try { const p = JSON.parse(msg.content); if(p && p.type && p.url) att = p; } catch(e){}
     }
-    if (!att) div.textContent = msg.content;
+    if (!att) div.appendChild(document.createTextNode(msg.content));
     else if (att.type === 'image') {
       const img = document.createElement('img'); img.className='chat-img'; img.src=att.url; img.loading='lazy';
       img.onclick = () => { document.getElementById('viewerImg').src = att.url; document.getElementById('imageViewer').classList.add('active'); };
@@ -976,7 +1030,7 @@
     } else if (att.type === 'video') {
       const v = document.createElement('video'); v.className='chat-vid'; v.src=att.url; v.controls=true; v.playsInline=true; div.appendChild(v);
     } else {
-      div.innerHTML = `<div style="display:flex;gap:8px;align-items:center;"><span>📄</span><div><div style="font-size:13px;font-weight:600;">${att.name}</div><div style="font-size:11px;opacity:0.7;">${formatBytes(att.size)}</div><a href="${att.url}" target="_blank" style="font-size:11px;color:inherit;">Download</a></div></div>`;
+      div.innerHTML += `<div style="display:flex;gap:8px;align-items:center;"><span>📄</span><div><div style="font-size:13px;font-weight:600;">${att.name}</div><div style="font-size:11px;opacity:0.7;">${formatBytes(att.size)}</div><a href="${att.url}" target="_blank" style="font-size:11px;color:inherit;">Download</a></div></div>`;
     }
 
     const t = document.createElement('div'); t.className='msg-time'; t.textContent = msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
@@ -1023,7 +1077,7 @@
     } finally { isFetching=false; }
   }
 
-  // WHATSAPP GROUP INFO
+  // WHATSAPP GROUP INFO WITH REMOVE MEMBER
   async function openGroupInfo(groupId) {
     currentGroupId = groupId;
     document.getElementById('groupInfoModal').classList.add('active');
@@ -1036,14 +1090,26 @@
     document.getElementById('groupInfoCount').textContent = `${memberIds.length} member${memberIds.length !== 1 ? 's' : ''}`;
     const { data: profiles } = await supabase.from('profiles').select('*').in('id', memberIds);
     const list = document.getElementById('groupMembersList'); list.innerHTML = '';
+    const isOwnerMe = g.owner_id === currentUser.id;
     (profiles || []).forEach(p => {
       const isOwner = p.id === g.owner_id;
       const div = document.createElement('div');
       div.style.display='flex'; div.style.alignItems='center'; div.style.gap='10px';
       div.innerHTML = `<img src="${p.avatar_url}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;"><div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.username} ${p.id === currentUser.id ? '(You)' : ''}</div><div style="font-size:11px;color:var(--muted);">${isOwner ? 'Group Admin' : 'Member'}</div></div>`;
+      if (isOwnerMe && p.id !== currentUser.id) {
+        const rmBtn = document.createElement('button');
+        rmBtn.textContent = 'Remove';
+        rmBtn.style.cssText = 'background:#ff3355;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;';
+        rmBtn.onclick = async () => {
+          if (!confirm(`Remove ${p.username} from group?`)) return;
+          await supabase.from('group_members').delete().eq('group_id', currentGroupId).eq('user_id', p.id);
+          showToast('Member removed');
+          openGroupInfo(currentGroupId);
+        };
+        div.appendChild(rmBtn);
+      }
       list.appendChild(div);
     });
-    const isOwnerMe = g.owner_id === currentUser.id;
     document.getElementById('addGroupMemberBtn').style.display = isOwnerMe ? 'inline-block' : 'none';
     document.getElementById('deleteGroupBtn').classList.toggle('hidden', !isOwnerMe);
     document.getElementById('leaveGroupBtn').style.display = isOwnerMe ? 'none' : 'block';
@@ -1087,7 +1153,7 @@
   };
 
   // ============================================================
-  // 7-8 PERSON MESH WEBRTC ZOOM-STYLE CALLS
+  // WHATSAPP-STYLE MESH WEBRTC CALLS (Auto-resize Grid + PiP)
   // ============================================================
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -1139,9 +1205,18 @@
   function updateGridLayout() {
     const grid = document.getElementById('callGrid');
     const count = grid.children.length;
-    grid.classList.remove('single', 'two');
+    grid.classList.remove('single', 'two', 'four', 'many');
     if (count <= 1) grid.classList.add('single');
-    else if (count <= 4) grid.classList.add('two');
+    else if (count === 2) grid.classList.add('two');
+    else if (count <= 4) grid.classList.add('four');
+    else grid.classList.add('many');
+
+    const pip = document.getElementById('zoomLocalPip');
+    if (localStream && callKind === 'video') {
+      pip.style.display = 'flex';
+    } else {
+      pip.style.display = 'none';
+    }
   }
 
   async function createPeer(peerId, peerName, isOfferer) {
@@ -1321,6 +1396,7 @@
     document.getElementById('callStatus').textContent = 'Connecting…';
     document.getElementById('callGrid').innerHTML = '';
     document.getElementById('callScreen').classList.add('active');
+    updateGridLayout();
 
     await supabase.from('call_participants').upsert({ call_id: activeCallId, user_id: currentUser.id }, { onConflict:'call_id,user_id' });
 
